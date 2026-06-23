@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌙 月相探索 - 认识月亮的阴晴圆缺</title>
+    <style>
+        :root {
+            --bg-deep: #06080f;
+            --bg-card: rgba(16, 18, 30, 0.75);
+            --bg-card-hover: rgba(22, 25, 42, 0.88);
+            --text-primary: #e8e6f0;
+            --text-secondary: #b0aec8;
+            --text-muted: #7a7898;
+            --accent: #f0c878;
+            --accent-glow: rgba(240, 200, 120, 0.35);
+            --gold-light: #f9e4b7;
+            --border-subtle: rgba(255, 255, 255, 0.08);
+            --border-card: rgba(255, 255, 255, 0.12);
+            --radius-lg: 20px;
+            --radius-md: 14px;
+            --radius-sm: 10px;
+            --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.45);
+            --shadow-glow: 0 0 60px rgba(200, 170, 100, 0.25);
+            --font-display: 'Georgia', 'Noto Serif SC', 'STSong', 'Songti SC', 'SimSun', 'KaiTi', serif;
+            --font-body: 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', sans-serif;
+            --transition-smooth: 0.4s cubic-bezier(0.25, 0.1, 0.25, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            font-size: 16px;
+        }
+
+        body {
+            background: var(--bg-deep);
+            color: var(--text-primary);
+            font-family: var(--font-body);
+            min-height: 100vh;
+            overflow-x: hidden;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            background-image:
+                radial-gradient(ellipse at 50% 30%, rgba(30, 40, 70, 0.5) 0%, transparent 65%),
+                radial-gradient(ellipse at 80% 70%, rgba(20, 25, 50, 0.4) 0%, transparent 60%),
+                radial-gradient(ellipse at 20% 60%, rgba(15, 20, 40, 0.35) 0%, transparent 55%);
+        }
+
+        /* 星空背景粒子 */
+        .stars-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .star-dot {
+            position: absolute;
+            border-radius: 50%;
+            background: #fff;
+            animation: starTwinkle var(--twinkle-dur) ease-in-out infinite;
+            animation-delay: var(--twinkle-delay);
+            opacity: 0;
+        }
+        @keyframes starTwinkle {
+            0%,
+            100% {
+                opacity: 0.25;
+            }
+            40% {
+                opacity: 0.9;
+            }
+            60% {
+                opacity: 0.35;
+            }
+            85% {
+                opacity: 0.75;
+            }
+        }
+
+        /* 主布局 */
+        .app-wrapper {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px 16px 60px;
+        }
+
+        /* 头部 */
+        .site-header {
+            text-align: center;
+            padding: 24px 20px 8px;
+            z-index: 2;
+        }
+        .site-title {
+            font-family: var(--font-display);
+            font-size: clamp(2rem, 5vw, 2.8rem);
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            color: var(--text-primary);
+            text-shadow: 0 0 40px var(--accent-glow);
+            margin-bottom: 4px;
+        }
+        .site-title .icon {
+            display: inline-block;
+            animation: floatIcon 3s ease-in-out infinite;
+        }
+        @keyframes floatIcon {
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-8px);
+            }
+        }
+        .site-subtitle {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            letter-spacing: 0.06em;
+            font-weight: 400;
+        }
+
+        /* 主内容区 */
+        .main-content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 28px;
+            width: 100%;
+            max-width: 1200px;
+            margin-top: 8px;
+            align-items: flex-start;
+            justify-content: center;
+        }
+
+        /* 3D月亮展示区 */
+        .moon-stage {
+            flex: 1 1 500px;
+            min-width: 340px;
+            max-width: 620px;
+            aspect-ratio: 1 / 1;
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-subtle);
+            box-shadow: var(--shadow-card), var(--shadow-glow);
+            position: relative;
+            overflow: hidden;
+            cursor: grab;
+            transition: box-shadow var(--transition-smooth);
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        .moon-stage:active {
+            cursor: grabbing;
+        }
+        .moon-stage:hover {
+            box-shadow: var(--shadow-card), 0 0 80px rgba(200, 170, 100, 0.35);
+        }
+        .moon-stage canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .stage-hint {
+            position: absolute;
+            bottom: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            pointer-events: none;
+            letter-spacing: 0.04em;
+            transition: opacity 0.8s;
+            opacity: 0.7;
+        }
+
+        /* 信息面板 */
+        .info-panel {
+            flex: 0 1 340px;
+            min-width: 280px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+        .info-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-card);
+            padding: 20px 22px;
+            box-shadow: var(--shadow-card);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            transition: all var(--transition-smooth);
+        }
+        .info-card:hover {
+            background: var(--bg-card-hover);
+            border-color: rgba(255, 255, 255, 0.18);
+        }
+        .phase-name-display {
+            font-family: var(--font-display);
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            color: var(--gold-light);
+            text-align: center;
+            margin-bottom: 2px;
+            text-shadow: 0 0 24px var(--accent-glow);
+            transition: color 0.5s;
+        }
+        .phase-english {
+            text-align: center;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+        .phase-detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 7px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            font-size: 0.9rem;
+        }
+        .phase-detail-row .label {
+            color: var(--text-muted);
+            font-size: 0.82rem;
+            letter-spacing: 0.03em;
+        }
+        .phase-detail-row .value {
+            color: var(--text-primary);
+            font-weight: 500;
+            letter-spacing: 0.02em;
+        }
+        .phase-detail-row .value.highlight {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        /* 日期选择器 */
+        .date-selector-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .date-input {
+            flex: 1;
+            min-width: 140px;
+            padding: 11px 14px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-card);
+            background: rgba(20, 22, 36, 0.8);
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            font-family: var(--font-body);
+            letter-spacing: 0.02em;
+            transition: all var(--transition-smooth);
+            outline: none;
+            cursor: pointer;
+        }
+        .date-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 20px rgba(240, 200, 120, 0.2);
+        }
+        .date-input::-webkit-calendar-picker-indicator {
+            filter: invert(0.8);
+            cursor: pointer;
+        }
+        .btn {
+            padding: 10px 18px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-card);
+            background: rgba(25, 28, 44, 0.8);
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: 0.88rem;
+            font-family: var(--font-body);
+            letter-spacing: 0.04em;
+            transition: all var(--transition-smooth);
+            white-space: nowrap;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .btn:hover {
+            background: rgba(40, 44, 65, 0.9);
+            border-color: rgba(255, 255, 255, 0.25);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+        }
+        .btn.active-btn {
+            background: rgba(240, 200, 120, 0.18);
+            border-color: var(--accent);
+            color: var(--accent);
+            box-shadow: 0 0 20px rgba(240, 200, 120, 0.2);
+        }
+        .btn-today {
+            font-weight: 600;
+        }
+        .btn-auto {
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-auto.playing {
+            background: rgba(220, 140, 80, 0.25);
+            border-color: #e09060;
+            color: #f5c090;
+            animation: pulseBtn 1.5s ease-in-out infinite;
+        }
+        @keyframes pulseBtn {
+            0%,
+            100% {
+                box-shadow: 0 0 8px rgba(220, 140, 80, 0.3);
+            }
+            50% {
+                box-shadow: 0 0 28px rgba(240, 170, 100, 0.55);
+            }
+        }
+
+        /* 月相时间线滑块 */
+        .timeline-section {
+            width: 100%;
+            max-width: 1200px;
+            margin-top: 12px;
+        }
+        .timeline-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-card);
+            padding: 18px 22px;
+            box-shadow: var(--shadow-card);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+        .timeline-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            letter-spacing: 0.05em;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+        .timeline-slider {
+            width: 100%;
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            border-radius: 3px;
+            background: linear-gradient(to right, #1a1a2e, #3a3550, #1a1a2e);
+            outline: none;
+            cursor: pointer;
+            margin: 6px 0;
+        }
+        .timeline-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--accent);
+            border: 2px solid #fff;
+            cursor: pointer;
+            box-shadow: 0 0 18px var(--accent-glow);
+            transition: all 0.2s;
+        }
+        .timeline-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            box-shadow: 0 0 30px rgba(240, 200, 120, 0.6);
+        }
+        .timeline-ticks {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            padding: 2px 4px;
+            letter-spacing: 0.03em;
+        }
+        .timeline-ticks span {
+            cursor: pointer;
+            transition: color 0.3s;
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+        .timeline-ticks span:hover {
+            color: var(--accent);
+        }
+        .timeline-ticks span.active-tick {
+            color: var(--accent);
+            font-weight: 700;
+            text-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        /* 知识卡片网格 */
+        .knowledge-section {
+            width: 100%;
+            max-width: 1200px;
+            margin-top: 32px;
+        }
+        .section-heading {
+            font-family: var(--font-display);
+            font-size: 1.5rem;
+            letter-spacing: 0.05em;
+            color: var(--text-primary);
+            text-align: center;
+            margin-bottom: 20px;
+            text-shadow: 0 0 18px rgba(200, 180, 140, 0.3);
+        }
+        .phase-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+        }
+        @media (max-width: 900px) {
+            .phase-cards-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+        }
+        @media (max-width: 500px) {
+            .phase-cards-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+            }
+        }
+        .phase-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-card);
+            padding: 16px 14px;
+            text-align: center;
+            cursor: pointer;
+            transition: all var(--transition-smooth);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        .phase-card:hover {
+            background: var(--bg-card-hover);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border-color: rgba(255, 255, 255, 0.22);
+        }
+        .phase-card.active-card {
+            border-color: var(--accent) !important;
+            box-shadow: 0 0 28px var(--accent-glow), 0 8px 24px rgba(0, 0, 0, 0.4) !important;
+            background: rgba(35, 30, 50, 0.9) !important;
+        }
+        .phase-card .card-emoji {
+            font-size: 2.4rem;
+            margin-bottom: 4px;
+            transition: transform 0.3s;
+            display: block;
+        }
+        .phase-card:hover .card-emoji {
+            transform: scale(1.15);
+        }
+        .phase-card .card-name {
+            font-weight: 700;
+            font-size: 0.95rem;
+            letter-spacing: 0.04em;
+            color: var(--text-primary);
+        }
+        .phase-card .card-eng {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+        .phase-card .card-desc {
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+            line-height: 1.4;
+        }
+        .phase-card .card-lunar {
+            font-size: 0.7rem;
+            color: var(--accent);
+            margin-top: 2px;
+            letter-spacing: 0.03em;
+            opacity: 0.85;
+        }
+
+        /* 底部 */
+        .site-footer {
+            margin-top: 40px;
+            text-align: center;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            letter-spacing: 0.04em;
+            opacity: 0.7;
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+                align-items: center;
+                gap: 20px;
+            }
+            .moon-stage {
+                flex: 0 0 auto;
+                width: 100%;
+                max-width: 440px;
+                aspect-ratio: 1/1;
+                min-width: unset;
+            }
+            .info-panel {
+                flex: 0 0 auto;
+                width: 100%;
+                max-width: 440px;
+                min-width: unset;
+            }
+            .phase-name-display {
+                font-size: 1.6rem;
+            }
+            .site-title {
+                font-size: 1.6rem;
+            }
+        }
+        @media (max-width: 400px) {
+            .phase-cards-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 6px;
+            }
+            .phase-card {
+                padding: 10px 8px;
+            }
+            .phase-card .card-emoji {
+                font-size: 1.8rem;
+            }
+            .phase-card .card-name {
+                font-size: 0.8rem;
+            }
+            .info-card {
+                padding: 14px 16px;
+            }
+            .date-selector-group {
+                gap: 6px;
+            }
+            .btn {
+                padding: 8px 12px;
+                font-size: 0.78rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 星空背景 -->
+    <div class="stars-container" id="starsContainer" aria-hidden="true"></div>
+
+    <!-- 主应用 -->
+    <div class="app-wrapper">
+        <!-- 头部 -->
+        <header class="site-header">
+            <h1 class="site-title">
+                <span class="icon">🌙</span> 月相探索
+            </h1>
+            <p class="site-subtitle">认识月亮的阴晴圆缺 · 探索地月日的宇宙之舞</p>
+        </header>
+
+        <!-- 主内容 -->
+        <div class="main-content">
+            <!-- 3D月亮展示 -->
+            <div class="moon-stage" id="moonStage" title="拖拽旋转 · 滚轮缩放">
+                <span class="stage-hint" id="stageHint">🖱 拖拽旋转 &nbsp;|&nbsp; 滚轮缩放</span>
+            </div>
+
+            <!-- 信息面板 -->
+            <div class="info-panel">
+                <div class="info-card" id="infoCard">
+                    <div class="phase-name-display" id="phaseNameDisplay">满月</div>
+                    <div class="phase-english" id="phaseEnglish">Full Moon</div>
+                    <div class="phase-detail-row">
+                        <span class="label">📅 日期</span>
+                        <span class="value" id="detailDate">--</span>
+                    </div>
+                    <div class="phase-detail-row">
+                        <span class="label">🌓 月相角度</span>
+                        <span class="value highlight" id="detailAngle">--</span>
+                    </div>
+                    <div class="phase-detail-row">
+                        <span class="label">📆 月龄</span>
+                        <span class="value" id="detailAge">--</span>
+                    </div>
+                    <div class="phase-detail-row">
+                        <span class="label">💡 照亮比例</span>
+                        <span class="value highlight" id="detailIllum">--</span>
+                    </div>
+                    <div class="phase-detail-row">
+                        <span class="label">🌅 月出时间</span>
+                        <span class="value" id="detailMoonrise">--</span>
+                    </div>
+                    <div class="phase-detail-row">
+                        <span class="label">🌇 月落时间</span>
+                        <span class="value" id="detailMoonset">--</span>
+                    </div>
+                    <div class="phase-detail-row">
+                        <span class="label">🏮 近似农历</span>
+                        <span class="value" id="detailLunar">--</span>
+                    </div>
+                </div>
+
+                <!-- 日期选择 -->
+                <div class="info-card">
+                    <div class="date-selector-group">
+                        <input type="date" class="date-input" id="dateInput" title="选择日期查看月相">
+                        <button class="btn btn-today" id="btnToday" title="回到今天">📍 今天</button>
+                        <button class="btn btn-auto" id="btnAuto" title="自动演示月相周期">▶ 演示</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 时间线 -->
+        <div class="timeline-section">
+            <div class="timeline-card">
+                <div class="timeline-label">📊 月相周期时间线（拖动滑块探索）</div>
+                <input type="range" class="timeline-slider" id="timelineSlider" min="0" max="2953" value="1476" step="1" title="拖动滑块改变日期">
+                <div class="timeline-ticks" id="timelineTicks">
+                    <span data-phase="new">🌑 新月</span>
+                    <span data-phase="waxingCrescent">🌒 蛾眉月</span>
+                    <span data-phase="firstQuarter">🌓 上弦月</span>
+                    <span data-phase="waxingGibbous">🌔 盈凸月</span>
+                    <span data-phase="full">🌕 满月</span>
+                    <span data-phase="waningGibbous">🌖 亏凸月</span>
+                    <span data-phase="lastQuarter">🌗 下弦月</span>
+                    <span data-phase="waningCrescent">🌘 残月</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 知识卡片 -->
+        <div class="knowledge-section">
+            <h2 class="section-heading">📖 八大月相 · 一探究竟</h2>
+            <div class="phase-cards-grid" id="phaseCardsGrid">
+                <!-- JS动态生成 -->
+            </div>
+        </div>
+
+        <!-- 底部 -->
+        <footer class="site-footer">
+            <p>🌌 月相周期约 29.53 天（朔望月）&nbsp;|&nbsp; 月球始终以同一面朝向地球（潮汐锁定）</p>
+            <p style="margin-top:4px;">数据为近似计算 &nbsp;·&nbsp; 仅供参考学习</p>
+        </footer>
+    </div>
+
+    <!-- Three.js Import Map -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // ==================== 星空背景生成 ====================
+        function createStarBackground() {
+            const container = document.getElementById('starsContainer');
+            const count = 180;
+            const frag = document.createDocumentFragment();
+            for (let i = 0; i < count; i++) {
+                const star = document.createElement('div');
+                star.className = 'star-dot';
+                const size = Math.random() * 2.4 + 0.6;
+                star.style.cssText = `
+                    width:${size}px;
+                    height:${size}px;
+                    left:${Math.random()*100}%;
+                    top:${Math.random()*100}%;
+                    --twinkle-dur:${Math.random()*4+2.5}s;
+                    --twinkle-delay:${Math.random()*5}s;
+                `;
+                frag.appendChild(star);
+            }
+            container.appendChild(frag);
+        }
+        createStarBackground();
+
+        // ==================== 月相计算 ====================
+        // 参考新月：2000年1月6日 18:14 UTC
+        const REFERENCE_NEW_MOON = new Date(Date.UTC(2000, 0, 6, 18, 14, 0));
+        const SYNODIC_MONTH = 29.53058867; // 朔望月天数
+
+        function getMoonPhase(date) {
+            const diffMs = date.getTime() - REFERENCE_NEW_MOON.getTime();
+            const diffDays = diffMs / (1000 * 60 * 60 * 24);
+            const phaseFraction = (diffDays % SYNODIC_MONTH) / SYNODIC_MONTH;
+            const phaseFractionPositive = phaseFraction < 0 ? phaseFraction + 1 : phaseFraction;
+            const phaseAngle = phaseFractionPositive * 360; // 0°=新月, 180°=满月
+            const moonAge = phaseFractionPositive * SYNODIC_MONTH; // 月龄（天）
+            const illumination = (1 - Math.cos(phaseAngle * Math.PI / 180)) / 2; // 照亮比例
+            return {
+                phaseAngle,
+                moonAge,
+                illumination,
+                phaseFraction: phaseFractionPositive,
+            };
+        }
+
+        function getPhaseName(phaseAngle) {
+            const a = ((phaseAngle % 360) + 360) % 360;
+            if (a < 22.5 || a >= 337.5) return { name: '新月', eng: 'New Moon', emoji: '🌑', key: 'new' };
+            if (a >= 22.5 && a < 67.5) return { name: '蛾眉月', eng: 'Waxing Crescent', emoji: '🌒', key: 'waxingCrescent' };
+            if (a >= 67.5 && a < 112.5) return { name: '上弦月', eng: 'First Quarter', emoji: '🌓', key: 'firstQuarter' };
+            if (a >= 112.5 && a < 157.5) return { name: '盈凸月', eng: 'Waxing Gibbous', emoji: '🌔', key: 'waxingGibbous' };
+            if (a >= 157.5 && a < 202.5) return { name: '满月', eng: 'Full Moon', emoji: '🌕', key: 'full' };
+            if (a >= 202.5 && a < 247.5) return { name: '亏凸月', eng: 'Waning Gibbous', emoji: '🌖', key: 'waningGibbous' };
+            if (a >= 247.5 && a < 292.5) return { name: '下弦月', eng: 'Last Quarter', emoji: '🌗', key: 'lastQuarter' };
+            if (a >= 292.5 && a < 337.5) return { name: '残月', eng: 'Waning Crescent', emoji: '🌘', key: 'waningCrescent' };
+            return { name: '新月', eng: 'New Moon', emoji: '🌑', key: 'new' };
+        }
+
+        function getMoonriseMoonset(phaseAngle) {
+            const a = ((phaseAngle % 360) + 360) % 360;
+            // 新月：日出月出(~6am)，日落月落(~6pm)
+            // 满月：日落月出(~6pm)，日出月落(~6am)
+            // 上弦月：中午月出(~12pm)，午夜月落(~12am)
+            // 下弦月：午夜月出(~12am)，中午月落(~12pm)
+            const moonriseHour = (6 + (a / 360) * 24) % 24;
+            const moonsetHour = (moonriseHour + 12) % 24;
+            const formatHour = (h) => {
+                const hh = Math.floor(h);
+                const mm = Math.floor((h - hh) * 60);
+                return `${hh.toString().padStart(2,'0')}:${mm.toString().padStart(2,'0')}`;
+            };
+            return {
+                moonrise: formatHour(moonriseHour),
+                moonset: formatHour(moonsetHour),
+            };
+        }
+
+        function getApproxLunarDate(phaseAngle) {
+            const a = ((phaseAngle % 360) + 360) % 360;
+            const lunarDay = Math.round((a / 360) * 29.53) + 1;
+            const day = lunarDay > 30 ? lunarDay - 30 : lunarDay;
+            const lunarDayNames = [
+                '', '初一', '初二', '初三', '初四', '初五', '初六', '初七', '初八', '初九', '初十',
+                '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十',
+                '廿一', '廿二', '廿三', '廿四', '廿五', '廿六', '廿七', '廿八', '廿九', '三十'
+            ];
+            return lunarDayNames[Math.min(day, 30)] || '初一';
+        }
+
+        // ==================== 月球纹理生成 ====================
+        function generateMoonTexture(size = 512) {
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size / 2; // 等距矩形投影 2:1
+            const ctx = canvas.getContext('2d');
+
+            // 基底色
+            const baseGrad = ctx.createRadialGradient(size / 2, size / 4, size * 0.05, size / 2, size / 4, size * 0.55);
+            baseGrad.addColorStop(0, '#d8d4cc');
+            baseGrad.addColorStop(0.4, '#c4bfb6');
+            baseGrad.addColorStop(0.75, '#b0aaa0');
+            baseGrad.addColorStop(1, '#9a948a');
+            ctx.fillStyle = baseGrad;
+            ctx.fillRect(0, 0, size, size / 2);
+
+            // 月海区域（暗色斑块）
+            const maria = [
+                { x: 0.35, y: 0.42, rx: 0.22, ry: 0.18, rot: -0.2, alpha: 0.55 },
+                { x: 0.48, y: 0.38, rx: 0.16, ry: 0.20, rot: 0.1, alpha: 0.50 },
+                { x: 0.40, y: 0.50, rx: 0.19, ry: 0.14, rot: -0.3, alpha: 0.48 },
+                { x: 0.55, y: 0.44, rx: 0.14, ry: 0.16, rot: 0.25, alpha: 0.52 },
+                { x: 0.32, y: 0.35, rx: 0.12, ry: 0.13, rot: 0.4, alpha: 0.45 },
+                { x: 0.60, y: 0.52, rx: 0.17, ry: 0.11, rot: -0.15, alpha: 0.42 },
+            ];
+            maria.forEach(m => {
+                ctx.save();
+                ctx.globalAlpha = m.alpha;
+                ctx.translate(m.x * size, m.y * (size / 2));
+                ctx.rotate(m.rot || 0);
+                ctx.beginPath();
+                ctx.ellipse(0, 0, m.rx * size, m.ry * (size / 2), 0, 0, Math.PI * 2);
+                const grad = ctx.createRadialGradient(0, 0, m.rx * size * 0.15, 0, 0, m.rx * size);
+                grad.addColorStop(0, 'rgba(80,75,68,0.9)');
+                grad.addColorStop(0.6, 'rgba(100,95,85,0.5)');
+                grad.addColorStop(1, 'rgba(140,135,125,0)');
+                ctx.fillStyle = grad;
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // 环形山
+            for (let i = 0; i < 300; i++) {
+                const cx = Math.random() * size;
+                const cy = Math.random() * (size / 2);
+                const r = Math.random() * 5 + 1.2;
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                const bright = Math.random() > 0.55;
+                const craterGrad = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r);
+                if (bright) {
+                    craterGrad.addColorStop(0, 'rgba(230,225,215,0.7)');
+                    craterGrad.addColorStop(0.5, 'rgba(190,185,175,0.4)');
+                    craterGrad.addColorStop(1, 'rgba(150,145,135,0)');
+                } else {
+                    craterGrad.addColorStop(0, 'rgba(100,95,85,0.65)');
+                    craterGrad.addColorStop(0.5, 'rgba(130,125,115,0.3)');
+                    craterGrad.addColorStop(1, 'rgba(160,155,145,0)');
+                }
+                ctx.fillStyle = craterGrad;
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // 细微噪点
+            const imageData = ctx.getImageData(0, 0, size, size / 2);
+            for (let i = 0; i < imageData.data.length; i += 4) {
+                const noise = (Math.random() - 0.5) * 12;
+                imageData.data[i] = Math.min(255, Math.max(0, imageData.data[i] + noise));
+                imageData.data[i + 1] = Math.min(255, Math.max(0, imageData.data[i + 1] + noise));
+                imageData.data[i + 2] = Math.min(255, Math.max(0, imageData.data[i + 2] + noise));
+            }
+            ctx.putImageData(imageData, 0, 0);
+
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        // ==================== 3D场景 ====================
+        const moonStage = document.getElementById('moonStage');
+        const stageHint = document.getElementById('stageHint');
+
+        // 渲染器
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(moonStage.clientWidth, moonStage.clientHeight);
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.2;
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        moonStage.appendChild(renderer.domElement);
+
+        // 场景与相机
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(40, moonStage.clientWidth / moonStage.clientHeight, 0.5, 30);
+        camera.position.set(0, 0.25, 4.2);
+        camera.lookAt(0, 0, 0);
+
+        // OrbitControls - 用户交互
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.target.set(0, 0, 0);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.08;
+        controls.minDistance = 2.0;
+        controls.maxDistance = 8.0;
+        controls.maxPolarAngle = Math.PI * 0.75;
+        controls.minPolarAngle = Math.PI * 0.25;
+        controls.autoRotate = true;
+        controls.autoRotateSpeed = 0.25;
+        controls.update();
+
+        // 隐藏提示文字（用户交互后）
+        let hintHidden = false;
+
+        function hideHint() {
+            if (!hintHidden) {
+                hintHidden = true;
+                stageHint.style.opacity = '0';
+                setTimeout(() => { stageHint.textContent = ''; }, 800);
+            }
+        }
+        renderer.domElement.addEventListener('pointerdown', hideHint, { once: true });
+        renderer.domElement.addEventListener('wheel', hideHint, { once: true });
+
+        // 星空粒子（3D场景内）
+        const starsGeo = new THREE.BufferGeometry();
+        const starsCount = 800;
+        const starsPositions = new Float32Array(starsCount * 3);
+        for (let i = 0; i < starsCount; i++) {
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos(2 * Math.random() - 1);
+            const r = 7 + Math.random() * 8;
+            starsPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+            starsPositions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+            starsPositions[i * 3 + 2] = r * Math.cos(phi);
+        }
+        starsGeo.setAttribute('position', new THREE.BufferAttribute(starsPositions, 3));
+        const starsMat = new THREE.PointsMaterial({
+            color: 0xffffff,
+            size: 0.018,
+            transparent: true,
+            opacity: 0.75,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+        });
+        const stars = new THREE.Points(starsGeo, starsMat);
+        scene.add(stars);
+
+        // 月球
+        const moonTexture = generateMoonTexture(512);
+        moonTexture.colorSpace = THREE.SRGBColorSpace;
+        const moonGeo = new THREE.SphereGeometry(1, 96, 64);
+        const moonMat = new THREE.MeshStandardMaterial({
+            map: moonTexture,
+            roughness: 0.85,
+            metalness: 0.02,
+            color: new THREE.Color('#f5f0e8'),
+        });
+        const moonMesh = new THREE.Mesh(moonGeo, moonMat);
+        scene.add(moonMesh);
+
+        // 光源组 - 围绕月球旋转模拟太阳光
+        const sunLightGroup = new THREE.Group();
+        scene.add(sunLightGroup);
+
+        const sunLight = new THREE.DirectionalLight(0xfffdf5, 5.5);
+        sunLight.position.set(3.5, 0.3, 0);
+        sunLightGroup.add(sunLight);
+
+        // 微弱的补光（模拟地球照）
+        const earthshineLight = new THREE.DirectionalLight(0x8899cc, 0.6);
+        earthshineLight.position.set(-0.5, 0, -3);
+        sunLightGroup.add(earthshineLight);
+
+        // 环境光
+        const ambientLight = new THREE.AmbientLight(0x1a1a30, 0.7);
+        scene.add(ambientLight);
+
+        // 光晕sprite（满月时更亮）
+        const glowTexture = createGlowTexture();
+        const glowSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: glowTexture,
+            blending: THREE.AdditiveBlending,
+            transparent: true,
+            opacity: 0.6,
+            depthWrite: false,
+            depthTest: false,
+        }));
+        glowSprite.scale.set(3.2, 3.2, 1);
+        glowSprite.position.set(0, 0, -0.05);
+        scene.add(glowSprite);
+
+        function createGlowTexture() {
+            const size = 256;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createRadialGradient(size / 2, size / 2, size * 0.15, size / 2, size / 2, size * 0.5);
+            grad.addColorStop(0, 'rgba(255,240,210,0.9)');
+            grad.addColorStop(0.25, 'rgba(240,210,160,0.5)');
+            grad.addColorStop(0.5, 'rgba(200,160,100,0.12)');
+            grad.addColorStop(0.75, 'rgba(150,120,70,0.02)');
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, size, size);
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.needsUpdate = true;
+            return tex;
+        }
+
+        // ==================== 更新3D场景中的光源 ====================
+        function updateSunLightPosition(phaseAngleDeg) {
+            // 月相角度0°=新月（光源在月球背后），180°=满月（光源在相机侧）
+            // 在3D中：光源绕Y轴，角度=月相角度+180°
+            const lightAngleRad = (phaseAngleDeg + 180) * Math.PI / 180;
+            const distance = 3.8;
+            const lx = distance * Math.sin(lightAngleRad);
+            const lz = distance * Math.cos(lightAngleRad);
+            sunLight.position.set(lx, 0.25, lz);
+            // 地球照光源在对面
+            earthshineLight.position.set(-lx * 0.5, 0, -lz * 0.5);
+            // 更新光晕透明度
+            const illumination = (1 - Math.cos(phaseAngleDeg * Math.PI / 180)) / 2;
+            glowSprite.material.opacity = 0.15 + illumination * 0.7;
+        }
+
+        // ==================== UI更新 ====================
+        const phaseNameDisplay = document.getElementById('phaseNameDisplay');
+        const phaseEnglish = document.getElementById('phaseEnglish');
+        const detailDate = document.getElementById('detailDate');
+        const detailAngle = document.getElementById('detailAngle');
+        const detailAge = document.getElementById('detailAge');
+        const detailIllum = document.getElementById('detailIllum');
+        const detailMoonrise = document.getElementById('detailMoonrise');
+        const detailMoonset = document.getElementById('detailMoonset');
+        const detailLunar = document.getElementById('detailLunar');
+        const dateInput = document.getElementById('dateInput');
+        const timelineSlider = document.getElementById('timelineSlider');
+        const timelineTicksContainer = document.getElementById('timelineTicks');
+        const phaseCardsGrid = document.getElementById('phaseCardsGrid');
+        const btnToday = document.getElementById('btnToday');
+        const btnAuto = document.getElementById('btnAuto');
+
+        let currentDate = new Date();
+        let autoPlayInterval = null;
+        let isAutoPlaying = false;
+
+        function formatDateCN(date) {
+            const y = date.getFullYear();
+            const m = (date.getMonth() + 1).toString().padStart(2, '0');
+            const d = date.getDate().toString().padStart(2, '0');
+            return `${y}年${m}月${d}日`;
+        }
+
+        function updateAllUI(date) {
+            const phaseData = getMoonPhase(date);
+            const phaseInfo = getPhaseName(phaseData.phaseAngle);
+            const times = getMoonriseMoonset(phaseData.phaseAngle);
+            const lunarDate = getApproxLunarDate(phaseData.phaseAngle);
+
+            // 信息面板
+            phaseNameDisplay.textContent = phaseInfo.name;
+            phaseEnglish.textContent = phaseInfo.eng;
+            detailDate.textContent = formatDateCN(date);
+            detailAngle.textContent = `${phaseData.phaseAngle.toFixed(1)}°`;
+            detailAge.textContent = `${phaseData.moonAge.toFixed(2)} 天`;
+            detailIllum.textContent = `${(phaseData.illumination * 100).toFixed(1)}%`;
+            detailMoonrise.textContent = times.moonrise;
+            detailMoonset.textContent = times.moonset;
+            detailLunar.textContent = `≈ ${lunarDate}`;
+
+            // 日期输入
+            const yyyy = date.getFullYear();
+            const mm = (date.getMonth() + 1).toString().padStart(2, '0');
+            const dd = date.getDate().toString().padStart(2, '0');
+            dateInput.value = `${yyyy}-${mm}-${dd}`;
+
+            // 时间线滑块
+            const sliderVal = Math.round(phaseData.phaseFraction * 2953);
+            timelineSlider.value = sliderVal;
+
+            // 时间线刻度高亮
+            const allTicks = timelineTicksContainer.querySelectorAll('span');
+            allTicks.forEach(tick => tick.classList.remove('active-tick'));
+            const activeTick = timelineTicksContainer.querySelector(`span[data-phase="${phaseInfo.key}"]`);
+            if (activeTick) activeTick.classList.add('active-tick');
+
+            // 知识卡片高亮
+            const allCards = phaseCardsGrid.querySelectorAll('.phase-card');
+            allCards.forEach(card => card.classList.remove('active-card'));
+            const activeCard = phaseCardsGrid.querySelector(`.phase-card[data-phase-key="${phaseInfo.key}"]`);
+            if (activeCard) activeCard.classList.add('active-card');
+
+            // 更新3D光源
+            updateSunLightPosition(phaseData.phaseAngle);
+
+            // 更新光晕
+            glowSprite.material.opacity = 0.15 + phaseData.illumination * 0.7;
+        }
+
+        // ==================== 生成知识卡片 ====================
+        const phaseCardsData = [
+            { key: 'new', name: '新月', eng: 'New Moon', emoji: '🌑', desc: '月球位于太阳与地球之间，暗面朝向地球，肉眼几乎不可见。', lunar: '初一' },
+            { key: 'waxingCrescent', name: '蛾眉月', eng: 'Waxing Crescent', emoji: '🌒', desc: '新月过后，右侧开始出现细弯月牙，逐渐变宽。', lunar: '初三~初五' },
+            { key: 'firstQuarter', name: '上弦月', eng: 'First Quarter', emoji: '🌓', desc: '月球右侧一半被照亮，呈半圆形，中午升起午夜落下。', lunar: '初七~初八' },
+            { key: 'waxingGibbous', name: '盈凸月', eng: 'Waxing Gibbous', emoji: '🌔', desc: '超过半圆但未满，右侧饱满，逐渐趋向满月。', lunar: '初十~十三' },
+            { key: 'full', name: '满月', eng: 'Full Moon', emoji: '🌕', desc: '月球与太阳分居地球两侧，整个月面被照亮，日落后升起。', lunar: '十五~十六' },
+            { key: 'waningGibbous', name: '亏凸月', eng: 'Waning Gibbous', emoji: '🌖', desc: '满月过后，左侧开始缺损，仍大于半圆。', lunar: '十八~廿一' },
+            { key: 'lastQuarter', name: '下弦月', eng: 'Last Quarter', emoji: '🌗', desc: '月球左侧一半被照亮，午夜升起中午落下。', lunar: '廿二~廿三' },
+            { key: 'waningCrescent', name: '残月', eng: 'Waning Crescent', emoji: '🌘', desc: '仅剩左侧细弯月牙，逐渐变窄，趋向下一轮新月。', lunar: '廿五~廿八' },
+        ];
+
+        phaseCardsData.forEach(cardData => {
+            const card = document.createElement('div');
+            card.className = 'phase-card';
+            card.setAttribute('data-phase-key', cardData.key);
+            card.innerHTML = `
+                <span class="card-emoji">${cardData.emoji}</span>
+                <div class="card-name">${cardData.name}</div>
+                <div class="card-eng">${cardData.eng}</div>
+                <div class="card-desc">${cardData.desc}</div>
+                <div class="card-lunar">🏮 ${cardData.lunar}</div>
+            `;
+            card.addEventListener('click', () => {
+                // 点击卡片跳转到对应月相日期
+                const targetAngle = {
+                    'new': 0,
+                    'waxingCrescent': 45,
+                    'firstQuarter': 90,
+                    'waxingGibbous': 135,
+                    'full': 180,
+                    'waningGibbous': 225,
+                    'lastQuarter': 270,
+                    'waningCrescent': 315,
+                } [cardData.key];
+                const now = new Date();
+                const currentPhase = getMoonPhase(now);
+                const currentAngle = currentPhase.phaseAngle;
+                let angleDiff = targetAngle - currentAngle;
+                // 找到最近的匹配日期
+                if (angleDiff < -180) angleDiff += 360;
+                if (angleDiff > 180) angleDiff -= 360;
+                const daysToAdd = (angleDiff / 360) * SYNODIC_MONTH;
+                const targetDate = new Date(now.getTime() + daysToAdd * 86400000);
+                setDate(targetDate);
+            });
+            phaseCardsGrid.appendChild(card);
+        });
+
+        // ==================== 交互处理 ====================
+        function setDate(date) {
+            currentDate = new Date(date);
+            updateAllUI(currentDate);
+        }
+
+        dateInput.addEventListener('change', () => {
+            if (dateInput.value) {
+                const d = new Date(dateInput.value + 'T12:00:00');
+                if (!isNaN(d.getTime())) {
+                    stopAutoPlay();
+                    setDate(d);
+                }
+            }
+        });
+
+        btnToday.addEventListener('click', () => {
+            stopAutoPlay();
+            setDate(new Date());
+            // 重置视角
+            controls.target.set(0, 0, 0);
+            camera.position.set(0, 0.25, 4.2);
+        });
+
+        timelineSlider.addEventListener('input', () => {
+            stopAutoPlay();
+            const val = parseInt(timelineSlider.value);
+            const fraction = val / 2953;
+            const now = new Date();
+            const currentPhase = getMoonPhase(now);
+            const currentFraction = currentPhase.phaseFraction;
+            let fracDiff = fraction - currentFraction;
+            if (fracDiff < -0.5) fracDiff += 1;
+            if (fracDiff > 0.5) fracDiff -= 1;
+            const daysToAdd = fracDiff * SYNODIC_MONTH;
+            const targetDate = new Date(now.getTime() + daysToAdd * 86400000);
+            setDate(targetDate);
+        });
+
+        // 时间线刻度点击
+        timelineTicksContainer.querySelectorAll('span').forEach(tick => {
+            tick.addEventListener('click', () => {
+                stopAutoPlay();
+                const phaseKey = tick.getAttribute('data-phase');
+                const targetAngle = {
+                    'new': 0,
+                    'waxingCrescent': 45,
+                    'firstQuarter': 90,
+                    'waxingGibbous': 135,
+                    'full': 180,
+                    'waningGibbous': 225,
+                    'lastQuarter': 270,
+                    'waningCrescent': 315,
+                } [phaseKey];
+                if (targetAngle !== undefined) {
+                    const now = new Date();
+                    const cp = getMoonPhase(now);
+                    let diff = targetAngle - cp.phaseAngle;
+                    if (diff < -180) diff += 360;
+                    if (diff > 180) diff -= 360;
+                    const daysAdd = (diff / 360) * SYNODIC_MONTH;
+                    setDate(new Date(now.getTime() + daysAdd * 86400000));
+                }
+            });
+        });
+
+        // 自动演示
+        function startAutoPlay() {
+            if (autoPlayInterval) return;
+            isAutoPlaying = true;
+            btnAuto.textContent = '⏸ 停止';
+            btnAuto.classList.add('playing');
+            const startDate = new Date(currentDate);
+            const startTime = performance.now();
+            const cycleDuration = 14000; // 14秒完成一个周期
+            const totalDays = SYNODIC_MONTH;
+
+            function step(timestamp) {
+                if (!isAutoPlaying) return;
+                const elapsed = timestamp - startTime;
+                const fraction = (elapsed % cycleDuration) / cycleDuration;
+                const daysOffset = fraction * totalDays;
+                const newDate = new Date(startDate.getTime() + daysOffset * 86400000);
+                setDate(newDate);
+                autoPlayInterval = requestAnimationFrame(step);
+            }
+            autoPlayInterval = requestAnimationFrame(step);
+        }
+
+        function stopAutoPlay() {
+            isAutoPlaying = false;
+            if (autoPlayInterval) {
+                cancelAnimationFrame(autoPlayInterval);
+                autoPlayInterval = null;
+            }
+            btnAuto.textContent = '▶ 演示';
+            btnAuto.classList.remove('playing');
+        }
+
+        btnAuto.addEventListener('click', () => {
+            if (isAutoPlaying) {
+                stopAutoPlay();
+            } else {
+                startAutoPlay();
+            }
+        });
+
+        // ==================== 窗口响应 ====================
+        function onResize() {
+            const w = moonStage.clientWidth;
+            const h = moonStage.clientHeight;
+            if (w <= 0 || h <= 0) return;
+            renderer.setSize(w, h);
+            camera.aspect = w / Math.max(h, 1);
+            camera.updateProjectionMatrix();
+        }
+        window.addEventListener('resize', onResize);
+
+        // 使用ResizeObserver监听月亮舞台容器变化
+        if (window.ResizeObserver) {
+            const ro = new ResizeObserver(() => onResize());
+            ro.observe(moonStage);
+        }
+
+        // ==================== 渲染循环 ====================
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            // 星空缓慢旋转
+            stars.rotation.y += 0.00015;
+            stars.rotation.x += 0.00008;
+            renderer.render(scene, camera);
+        }
+
+        // ==================== 初始化 ====================
+        function init() {
+            setDate(new Date());
+            onResize();
+            // 初始光源
+            const initPhase = getMoonPhase(new Date());
+            updateSunLightPosition(initPhase.phaseAngle);
+            animate();
+        }
+
+        init();
+
+        // ==================== 键盘快捷键 ====================
+        window.addEventListener('keydown', (e) => {
+            switch (e.key.toLowerCase()) {
+                case 't':
+                    stopAutoPlay();
+                    setDate(new Date());
+                    controls.target.set(0, 0, 0);
+                    camera.position.set(0, 0.25, 4.2);
+                    break;
+                case ' ':
+                    e.preventDefault();
+                    if (isAutoPlaying) stopAutoPlay();
+                    else startAutoPlay();
+                    break;
+                case 'arrowleft':
+                    stopAutoPlay();
+                    setDate(new Date(currentDate.getTime() - 86400000));
+                    break;
+                case 'arrowright':
+                    stopAutoPlay();
+                    setDate(new Date(currentDate.getTime() + 86400000));
+                    break;
+                case 'r':
+                    controls.target.set(0, 0, 0);
+                    camera.position.set(0, 0.25, 4.2);
+                    controls.update();
+                    break;
+                default:
+                    break;
+            }
+        });
+
+        console.log('🌙 月相探索网站已就绪');
+        console.log('   🖱 鼠标拖拽旋转月亮 | 滚轮缩放');
+        console.log('   ⌨ 快捷键: ← → 切换日期 | T 回到今天 | 空格 自动演示 | R 重置视角');
+        console.log('   📱 支持触屏手势');
+    </script>
+</body>
+</html>
